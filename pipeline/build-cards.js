@@ -111,6 +111,7 @@ async function main() {
   const cardFiles = [];
   const artManifest = {};
   const renderHashes = {};
+  const cardHash = createHash('sha256');
   const rows = [];
   const missingArt = [];
 
@@ -194,6 +195,7 @@ async function main() {
     cardFiles.push({ file: join(dist, 'data/cards', `${id}.json`), data: card });
 
     const effectText = [text.desc, ...Object.values(other).map((m) => m.get(mainId)?.desc ?? '')].join('\n');
+    cardHash.update(JSON.stringify([data, text.name, names, effectText.replace(/\r\n?/g, '\n')]));
     const codes = [String(id).padStart(8, '0'), String(id), cid ? String(cid) : ''].filter(Boolean).join(' ');
     rows.push({
       id, cid, alias: data.alias, is_alt: isAlt ? 1 : 0, alt_count: altCount.get(id) ?? 0, name: text.name,
@@ -258,6 +260,7 @@ async function main() {
   await writeFile(join(paths.root, 'out/art-manifest.json'), JSON.stringify({ arts: paths.arts, cards: artManifest, missing: missingArt }));
   await writeFile(join(dist, 'render-hashes.json'), JSON.stringify(renderHashes));
   const meta = {
+    cardHash: cardHash.digest('hex'),
     searchVersion, builtAt: new Date().toISOString(),
     apiBase: site.apiBase, dataBase: site.dataBase, imgBase: site.imgBase, imgPattern: site.imgPattern,
     counts: {

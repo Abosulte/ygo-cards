@@ -4,7 +4,7 @@
 // 展示基准是 zh-CN；其余语言只取卡名与效果正文用于检索。
 //
 // 注意：datas.setcode 是 64 位整数，超出 JS 安全范围，node:sqlite 直接读会抛
-// ERR_OUT_OF_RANGE。仅在缩略图分包时将其按文本读出。
+// ERR_OUT_OF_RANGE。按文本读取。
 
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
@@ -38,7 +38,7 @@ export const LOCALES = ['zh-CN', 'zh-SC', 'ja-JP', 'en-US', 'ko-KR', 'de-DE', 'f
 export function readLocale(root, locale) {
   const db = new DatabaseSync(`${root}/locales/${locale}/cards.cdb`, { readOnly: true });
   const datas = new Map();
-  for (const row of db.prepare('SELECT id, alias, type, atk, def, level, race, attribute FROM datas').iterate()) {
+  for (const row of db.prepare('SELECT id, alias, type, atk, def, level, race, attribute, CAST(setcode AS TEXT) AS setcode FROM datas ORDER BY id').iterate()) {
     datas.set(row.id, row);
   }
   const texts = getTexts(db);

@@ -309,8 +309,6 @@ pre.script {
 .changelog-item:last-child { border-left-color: transparent; padding-bottom: 0; }
 .changelog-date { font-size: 13px; color: var(--muted); }
 .changelog-title { font-size: 16px; font-weight: 600; margin: 2px 0 6px; }
-.changelog-item ul { margin: 0; padding-left: 20px; font-size: 14px; }
-.changelog-item li { margin: 2px 0; }
 .changelog-tag { display: inline-block; font-size: 12px; padding: 1px 7px; border-radius: 10px; background: var(--accent-weak); color: var(--accent); margin-left: 8px; vertical-align: 1px; }
 
 

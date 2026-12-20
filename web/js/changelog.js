@@ -1,5 +1,3 @@
-// 更新历史页：读 /changelog.json，渲染时间线（参考 get-deck changelog 的条目结构）。
-
 import { getJson, bindSearchForm, el, fill, errorBox } from './common.js';
 
 bindSearchForm(document.getElementById('search-form'));
@@ -22,20 +20,20 @@ function render(data) {
 
   const head = el('div', { class: 'changelog-head' }, [
     el('h1', {}, '更新历史'),
-    el('p', { class: 'muted' }, `卡库与卡图随上游数据源自动更新，共 ${entries.length} 条记录。`),
+    el('p', { class: 'muted' }, `仅记录卡片数据变动，共 ${entries.length} 条记录。`),
   ]);
 
-  const items = entries.map((e) => {
-    const src = e.sources ?? {};
-    const srcBits = [src.cdb && `卡库 ${src.cdb}`, src.arts && `卡图 ${src.arts}`, src.scripts && `脚本 ${src.scripts}`].filter(Boolean);
+  const items = entries.map((e, i) => {
+    const cards = e.counts.cards;
+    const previous = entries[i + 1];
+    const delta = previous ? cards - previous.counts.cards : 0;
+    const change = delta ? ` · ${delta > 0 ? '净增' : '净减'} ${Math.abs(delta)} 张` : previous ? ' · 卡片资料修订' : '';
     return el('article', { class: 'changelog-item' }, [
       el('div', { class: 'changelog-date' }, fmtDate(e.date)),
       el('div', { class: 'changelog-title' }, [
-        e.title || '卡库数据更新',
-        e.version ? el('span', { class: 'changelog-tag' }, e.version) : null,
+        `卡库共 ${cards.toLocaleString('zh-CN')} 张${change}`,
+        e.sources.cdb && el('span', { class: 'changelog-tag' }, e.sources.cdb),
       ]),
-      el('ul', {}, (e.changes ?? []).map((c) => el('li', {}, c))),
-      srcBits.length ? el('div', { class: 'muted small' }, `上游版本：${srcBits.join(' · ')}`) : null,
     ]);
   });
 
