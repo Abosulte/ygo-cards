@@ -171,9 +171,9 @@ label.check { display: inline-flex; align-items: center; gap: 4px; cursor: point
 
 /* ---------- 卡片详情 ---------- */
 
-.detail { padding-top: 20px; display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 22px; align-items: start; }
+.detail { padding-top: 20px; display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 16px 22px; align-items: start; }
 .detail h1, .detail .panel { margin: 0; }
-.col-left, .col-right { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.col-right { grid-area: 1 / 2 / 3 / 3; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 
 .art-card { display: block; width: 100%; max-width: 340px; margin: 0 auto; padding: 0; border: 0; background: none; cursor: zoom-in; }
 .detail .art img {
@@ -315,10 +315,9 @@ pre.script {
 /* ---------- 移动端适配 ---------- */
 
 @media (max-width: 900px) {
-  .col-left { display: contents; }
-  .col-left > .panel { order: 1; }
-  .detail { grid-template-columns: minmax(0, 1fr); gap: 12px; padding-top: 14px; }
-  .detail .col-left > :empty, .detail .col-right > :empty { display: none; }
+  .detail { grid-template: none / minmax(0, 1fr); gap: 12px; padding-top: 14px; }
+  .col-right { grid-area: auto; gap: 12px; }
+  .detail .col-right > :empty { display: none; }
   .page-numbers { display: none; }
   .page-jump { display: block; min-width: 0; max-width: 42%; }
   input[type="search"], select { font-size: 16px; min-height: 44px; }
@@ -331,7 +330,6 @@ pre.script {
   .home-links a { display: inline-flex; align-items: center; min-height: 40px; }
   .home-footer p { margin-top: 4px; }
   .art-card { max-width: 300px; }
-  .col-left, .col-right { gap: 12px; }
 }
 
 @media (max-width: 640px) {

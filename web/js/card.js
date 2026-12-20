@@ -200,8 +200,6 @@ function render(card) {
 
   const firstSlot = el('div', { class: 'first-releases' }, '正在读取首发卡包…');
 
-  const left = el('div', { class: 'col-left' }, [art, linksBlock(card)]);
-
   const right = el('div', { class: 'col-right' }, [
     el('h1', {}, card.name),
     namesBlock(card),
@@ -216,7 +214,7 @@ function render(card) {
     scriptBlock(card),
   ]);
 
-  fill(root, el('div', { class: 'detail' }, [left, right]));
+  fill(root, el('div', { class: 'detail' }, [art, right, linksBlock(card)]));
   if (card.cid) {
     getJson(api(`/official/${card.cid}`))
       .then(({ firstReleases }) => fill(firstSlot, firstReleasesBlock(firstReleases)))
