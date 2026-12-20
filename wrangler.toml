@@ -1,0 +1,8 @@
+name = "ygo-cards"
+compatibility_date = "2025-01-01"
+pages_build_output_dir = "out/site"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "ygo-cards"
+database_id = "7c02321f-7ade-44c7-9f3b-1b748f5a414b"

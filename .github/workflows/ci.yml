@@ -1,0 +1,50 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      YGO_ART_FALLBACK_IDS: '71599346,89631139,368382,69655484'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: 验证私有插画基线和四张样图
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && github.repository == 'Abosulte/ygo-cards'
+        uses: actions/checkout@v6
+        with:
+          repository: Abosulte/ygo-arts
+          ref: assets
+          ssh-key: ${{ secrets.ARTS_DEPLOY_KEY }}
+          path: _work/hd-arts
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /upstream.txt
+            /arts/71599346.jpg
+            /arts/89631139.jpg
+            /arts/368382.jpg
+            /arts/69655484.jpg
+      - run: bash .github/setup.sh
+      - name: 准备离线原效果测试样本
+        run: |
+          mkdir -p out/raw
+          cp tests/fixtures/official/*.json out/raw/
+      - run: node pipeline/fetch-fallback-art.js
+      - run: node pipeline/build-all.js --offline --skip-images --external-images
+      - run: node pipeline/render-cards.js --ids "$YGO_ART_FALLBACK_IDS" --force
+      - run: npm test
+      - run: npx --yes wrangler@4.176.0 pages functions build --outfile=out/functions.js
+      - run: npx --yes wrangler@4.176.0 deploy --dry-run --config scheduler/wrangler.toml

@@ -1,0 +1,10 @@
+/*
+  Referrer-Policy: no-referrer
+
+/search/*
+  Cache-Control: public, max-age=604800, immutable
+
+/img/packs/*
+  Content-Type: application/x-ygo-image-pack
+  Content-Disposition: inline
+  X-Content-Type-Options: nosniff

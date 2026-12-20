@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>连锁兔</title>
+<link rel="canonical" href="https://ck.ygoh.cc.cd/">
+<meta name="description" content="连锁兔卡片查询：卡名、效果、首发卡包、脚本，支持多语言检索。">
+<link rel="icon" href="/logo.png">
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="top-inner">
+    <a class="brand" href="/"><img src="/logo.png" width="36" height="36" alt="">连锁兔</a>
+    <form class="search" id="search-form" action="/" method="get">
+      <input type="search" name="q" aria-label="搜索卡片，支持多语言" placeholder="卡名 / 效果 / 密码 / cid，支持多语言" autocomplete="off">
+      <button class="primary" type="submit">搜索</button>
+    </form>
+  </div>
+</header>
+
+<main class="wrap home" id="home">
+  <div class="home-hero">
+    <div id="home-card" aria-live="polite"><span class="home-art muted">随机卡片加载中…</span></div>
+    <button type="button" id="change-card" hidden>换一张</button>
+  </div>
+  <footer class="home-footer">
+    <nav class="home-links" aria-label="站内导航">
+      <a href="https://www.db.yugioh-card.com/yugiohdb/card_list.action?request_locale=ja" target="_blank" rel="noopener noreferrer">官方卡包目录 ↗</a>
+      <a href="/changelog.html">更新历史</a>
+    </nav>
+    <p class="muted small" id="home-stat"></p>
+    <nav class="home-links" aria-labelledby="promo-title">
+      <strong id="promo-title">408环境推广</strong>
+      <a href="https://masteryuten.github.io/ygo408/index.html" target="_blank" rel="noopener noreferrer">408环境介绍</a>
+      <a href="http://150.158.115.220/intro.html" target="_blank" rel="noopener noreferrer">408天梯</a>
+      <a href="https://lianshi1981.github.io/408kazubaoguan/" target="_blank" rel="noopener noreferrer">408环境卡组资料库</a>
+    </nav>
+  </footer>
+</main>
+
+<!-- 搜索结果（有查询词）：卡片网格与分页 -->
+<main class="wrap" id="search-view" hidden>
+  <div class="toolbar">
+    <span id="summary" class="muted small"></span>
+    <label class="small muted" for="kind">类型</label>
+    <select id="kind" aria-label="类型">
+      <option value="">全部类型</option>
+      <option value="monster">怪兽</option>
+      <option value="spell">魔法</option>
+      <option value="trap">陷阱</option>
+    </select>
+    <label class="small muted check"><input type="checkbox" id="alt"> 显示异画</label>
+    <label class="small muted" for="sort">排序</label>
+    <select id="sort" aria-label="排序">
+      <option value="relevance">相关度</option>
+      <option value="name">卡名</option>
+      <option value="atk">攻击力</option>
+      <option value="level">等级/阶级</option>
+      <option value="id">密码升序</option>
+      <option value="newest">密码降序</option>
+    </select>
+  </div>
+
+  <div id="results"></div>
+  <div class="pager" id="pager"></div>
+</main>
+
+<script type="module" src="/js/search.js"></script>
+</body>
+</html>

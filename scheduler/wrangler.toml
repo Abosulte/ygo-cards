@@ -1,0 +1,15 @@
+name = "ygoh-update-clock"
+main = "index.js"
+compatibility_date = "2025-09-01"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = false
+preview_urls = false
+
+[triggers]
+# UTC，北京时间 02:17 首轮、05:17 按需补跑。
+crons = ["17 18,21 * * *"]
+
+[vars]
+TARGET_REPO = "Abosulte/ygo-cards"
+APP_CLIENT_ID = "Iv23liVeC2t2RcZEBKZg"
+APP_INSTALLATION_ID = "194906952"

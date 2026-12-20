@@ -1,0 +1,4 @@
+CREATE TABLE IF NOT EXISTS api_budget (
+  slot INTEGER PRIMARY KEY,
+  used INTEGER NOT NULL
+);

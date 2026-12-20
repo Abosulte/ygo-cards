@@ -1,0 +1,170 @@
+name: 每日更新
+run-name: ${{ inputs.automatic && 'auto-update' || 'manual-update' }}
+on:
+  workflow_dispatch:
+    inputs:
+      automatic:
+        description: '仅供 Cloudflare 调度，数据无变化时跳过发布'
+        type: boolean
+        default: false
+      initialize:
+        description: '仅首次部署到空 Pages 项目时勾选，跳过旧站读取'
+        type: boolean
+        default: false
+      force_images:
+        description: '强制重渲全部卡图'
+        type: boolean
+        default: false
+
+concurrency:
+  group: daily-update
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      !(inputs.automatic && (inputs.initialize || inputs.force_images)) &&
+      ((vars.YGO_PAGES_URL != '' && github.event.repository.visibility == 'public') ||
+       (vars.YGO_PAGES_URL == '' && vars.YGO_IMG_BASE != '' && vars.YGO_ENABLE_R2 == 'true'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    env:
+      YGO_AUTOMATIC: ${{ inputs.automatic }}
+      YGO_PAGES_URL: ${{ vars.YGO_PAGES_URL }}
+      YGO_IMG_BASE: ${{ vars.YGO_IMG_BASE || '/img' }}
+      YGO_IMAGE_PACKS: ${{ vars.YGO_IMAGE_PACKS || 'true' }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: 读取单站版本和历史
+        if: vars.YGO_PAGES_URL != ''
+        env:
+          INITIALIZE: ${{ inputs.initialize }}
+        run: node pipeline/restore-pages.js
+
+      - name: 读取私有高清插画基线
+        uses: actions/checkout@v6
+        with:
+          repository: Abosulte/ygo-arts
+          ref: assets
+          path: _work/hd-arts
+          ssh-key: ${{ secrets.ARTS_DEPLOY_KEY }}
+          persist-credentials: false
+          fetch-depth: 1
+
+      - run: bash .github/setup.sh
+
+      - name: 恢复 YGOPRODeck 插画缓存
+        uses: actions/cache/restore@v5
+        with:
+          path: out/art-fallback
+          key: ygoprodeck-art-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: ygoprodeck-art-v1-
+      - name: 读取 R2 版本和历史
+        if: vars.YGO_PAGES_URL == ''
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+        run: |
+          mkdir -p out
+          node pipeline/upload-r2.js --get-state > out/previous.json
+          node pipeline/upload-r2.js --get-changelog
+          node pipeline/upload-r2.js --get-hashes
+
+      - name: 更新原效果及插画并检查版本
+        id: plan
+        run: |
+          node pipeline/fetch-original-effects.js
+          node pipeline/fetch-fallback-art.js
+          node pipeline/release-plan.js
+
+      - name: 保存新增的 YGOPRODeck 插画
+        if: ${{ !cancelled() && steps.plan.outputs.art_fetched == 'true' }}
+        uses: actions/cache/save@v5
+        with:
+          path: out/art-fallback
+          key: ygoprodeck-art-v1-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: 恢复单站渲染缓存
+        if: vars.YGO_PAGES_URL != '' && steps.plan.outputs.deploy == 'true' && !inputs.force_images
+        uses: actions/cache/restore@v5
+        with:
+          path: |
+            out/dist/img
+            out/render-hashes.local.json
+          key: ygo-images-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: ygo-images-v1-
+
+      - name: 构建并验证
+        if: steps.plan.outputs.deploy == 'true'
+        env:
+          FORCE_IMAGES: ${{ inputs.force_images }}
+        run: |
+          args=(--offline)
+          if [[ -n "$YGO_PAGES_URL" ]]; then
+            args+=(--pages-only)
+            if [[ "$YGO_IMAGE_PACKS" == false ]]; then args+=(--single-images); fi
+          else
+            args+=(--remote-images)
+          fi
+          if [[ "$FORCE_IMAGES" == true ]]; then args+=(--force); fi
+          if [[ -f out/render-hashes.local.json ]]; then
+            cp out/render-hashes.local.json out/previous-images.json
+          fi
+          node pipeline/build-all.js "${args[@]}"
+          if ! cmp -s out/previous-images.json out/render-hashes.local.json; then
+            echo 'images=true' >> "$GITHUB_OUTPUT"
+          fi
+          npm test
+          node pipeline/release-plan.js --built
+          npx --yes wrangler@4.176.0 pages functions build --outfile=out/functions.js
+        id: build
+
+      - name: 上传变化的卡图
+        if: vars.YGO_PAGES_URL == '' && steps.plan.outputs.deploy == 'true'
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+        run: node pipeline/upload-r2.js
+
+      - name: 导入变化的搜索库并部署生产站
+        if: steps.plan.outputs.deploy == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          node pipeline/import-d1.js
+          npx --yes wrangler@4.176.0 pages deploy out/site --branch=main
+
+      - name: 保存单站渲染缓存
+        if: vars.YGO_PAGES_URL != '' && steps.plan.outputs.deploy == 'true' && (steps.build.outputs.images == 'true' || inputs.force_images)
+        uses: actions/cache/save@v5
+        with:
+          path: |
+            out/dist/img
+            out/render-hashes.local.json
+          key: ygo-images-v1-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: 发布成功后保存 R2 状态
+        if: vars.YGO_PAGES_URL == '' && steps.plan.outputs.deploy == 'true'
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+        run: |
+          node pipeline/upload-r2.js --put-hashes
+          node pipeline/upload-r2.js --put-changelog
+          node pipeline/upload-r2.js --put-state out/build-state.json
