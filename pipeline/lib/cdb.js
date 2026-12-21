@@ -9,19 +9,42 @@
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
 
-export function readSeries(root) {
+export function readSetNames(root) {
   const dir = `${root}/locales/zh-CN`;
   const names = new Map();
   for (const [, code, name] of readFileSync(`${dir}/strings.conf`, 'utf8').matchAll(/^!setname\s+(0x[\da-f]+)\s+([^\t\r\n]+)/gmi)) {
     names.set(Number(code), name.trim());
   }
-  const db = new DatabaseSync(`${dir}/cards.cdb`, { readOnly: true });
+  return names;
+}
+
+function* setCodes(codes) {
+  for (let bits = BigInt.asUintN(64, BigInt(codes)); bits; bits >>= 16n) {
+    const code = Number(bits & 0xffffn);
+    if (code) yield code;
+  }
+}
+
+export function cardSeries(codes, names) {
+  const result = new Set();
+  for (const code of setCodes(codes)) {
+    // 同一低 12 位下，高 4 位包含的子字段也成立，先列最具体的名称。
+    for (let subtype = code & 0xf000; subtype >= 0; subtype -= 0x1000) {
+      if ((code & subtype) !== subtype) continue;
+      const name = names.get((code & 0x0fff) | subtype);
+      if (name) result.add(name.split('|')[0]);
+    }
+  }
+  return [...result];
+}
+
+export function readSeries(root) {
+  const names = readSetNames(root);
+  const db = new DatabaseSync(`${root}/locales/zh-CN/cards.cdb`, { readOnly: true });
   const series = new Map();
   try {
     for (const { id, codes } of db.prepare('SELECT id, CAST(setcode AS TEXT) codes FROM datas WHERE setcode != 0 ORDER BY id').iterate()) {
-      for (let bits = BigInt.asUintN(64, BigInt(codes)); bits; bits >>= 16n) {
-        const code = Number(bits & 0xffffn);
-        if (!code) continue;
+      for (const code of setCodes(codes)) {
         if (!series.has(code)) series.set(code, { name: names.get(code), ids: new Set() });
         series.get(code).ids.add(id);
       }

@@ -7,7 +7,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { imageUrl } from '../web/js/images.js';
 import { paths, site, SCRIPT_REPO } from './config.js';
 import { FALLBACK_DIR } from './fetch-fallback-art.js';
-import { readLocale, readTexts, LOCALES } from './lib/cdb.js';
+import { readLocale, readTexts, readSetNames, cardSeries, LOCALES } from './lib/cdb.js';
 import { buildNameIndex, linkifyDesc } from './lib/names.js';
 import { loadSnapshot } from './lib/snapshot.js';
 import { buildStaticSearch } from './lib/static-search.js';
@@ -47,6 +47,7 @@ async function main() {
 
   log('读取卡库…');
   const base = readLocale(paths.cdb, 'zh-CN');
+  const setNames = readSetNames(paths.cdb);
   const other = {};
   for (const locale of LOCALES) {
     if (locale === 'zh-CN') continue;
@@ -180,6 +181,7 @@ async function main() {
       def: isMonster && !(type & T.LINK) ? statText(data.def) : null,
       linkArrows: type & T.LINK ? linkArrows(data.def) : [],
       spellTrapIcon: isMonster ? '' : spellTrapIcon(type),
+      series: cardSeries(data.setcode, setNames),
       pendulumScale,
       pendulumEffect,
       ...(isPendulum && { pendulumHtml: linkifyDesc(pendulumEffect, nameIndex, mainId) }),

@@ -50,6 +50,7 @@ function statsBlock(card) {
     bits.push(el('span', {}, [el('span', { class: 'muted' }, 'DEF '), el('b', {}, String(card.def))]));
   }
   if (card.spellTrapIcon) bits.push(el('span', {}, [el('span', { class: 'muted' }, '类型 '), el('b', {}, card.spellTrapIcon)]));
+  if (card.series) bits.push(el('span', {}, [el('span', { class: 'muted' }, '字段 '), el('b', {}, card.series.join('、') || '无')]));
   return el('div', { class: 'stat-row' }, bits);
 }
 

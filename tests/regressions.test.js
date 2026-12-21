@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { paths } from '../pipeline/config.js';
+import { cardSeries } from '../pipeline/lib/cdb.js';
 import { searchSql } from '../pipeline/lib/search-sql.js';
 import { linkifyDesc, buildNameIndex } from '../pipeline/lib/names.js';
 import { monsterTypeLine, T } from '../pipeline/lib/decode.js';
@@ -27,6 +28,16 @@ test('按字节拆 SQL，超大单行明确报错', () => {
 
 test('连接效果怪兽保留效果标签', () => {
   assert.equal(monsterTypeLine(T.MONSTER | T.LINK | T.EFFECT, 0x1000000), '电子界族/连接/效果');
+});
+
+test('详情字段包含所属上级系列，去重并排除同系其他分支和注释', () => {
+  const names = new Map([
+    [0x8, '英雄'], [0x3008, '元素英雄'], [0x5008, '幻影英雄'], [0xc008, '命运英雄'],
+    [0xea, '水晶机巧|非「机巧」'],
+  ]);
+  assert.deepEqual(cardSeries('0', names), []);
+  const codes = BigInt.asIntN(64, 0xc00800ea00083008n).toString();
+  assert.deepEqual(cardSeries(codes, names), ['元素英雄', '英雄', '水晶机巧', '命运英雄']);
 });
 
 test('单档静态卡图和双档 R2 路径', () => {
