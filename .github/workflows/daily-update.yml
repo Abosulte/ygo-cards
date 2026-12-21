@@ -131,6 +131,7 @@ jobs:
         id: build
 
       - name: 上传变化的卡图
+        id: upload
         if: vars.YGO_PAGES_URL == '' && steps.plan.outputs.deploy == 'true'
         env:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
@@ -140,6 +141,7 @@ jobs:
         run: node pipeline/upload-r2.js
 
       - name: 导入变化的搜索库并部署生产站
+        id: publish
         if: steps.plan.outputs.deploy == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -149,6 +151,7 @@ jobs:
           npx --yes wrangler@4.176.0 pages deploy out/site --branch=main
 
       - name: 保存单站渲染缓存
+        id: save_cache
         if: vars.YGO_PAGES_URL != '' && steps.plan.outputs.deploy == 'true' && (steps.build.outputs.images == 'true' || inputs.force_images)
         uses: actions/cache/save@v5
         with:
@@ -158,6 +161,7 @@ jobs:
           key: ygo-images-v1-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: 发布成功后保存 R2 状态
+        id: save_state
         if: vars.YGO_PAGES_URL == '' && steps.plan.outputs.deploy == 'true'
         env:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
@@ -168,3 +172,20 @@ jobs:
           node pipeline/upload-r2.js --put-hashes
           node pipeline/upload-r2.js --put-changelog
           node pipeline/upload-r2.js --put-state out/build-state.json
+
+      - name: 生成每日更新报告
+        if: always()
+        env:
+          STATUS: ${{ job.status }}
+          DEPLOY: ${{ steps.plan.outputs.deploy }}
+          PLAN: ${{ steps.plan.outcome }}
+          BUILD: ${{ steps.build.outcome }}
+          UPLOAD: ${{ steps.upload.outcome }}
+          PUBLISH: ${{ steps.publish.outcome }}
+          SAVE: ${{ vars.YGO_PAGES_URL != '' && steps.save_cache.outcome || steps.save_state.outcome }}
+        run: |
+          if [[ -f .github/update-summary.js ]]; then
+            node .github/update-summary.js >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "## 每日更新 · $STATUS（未能读取报告脚本，请查看检出日志）" >> "$GITHUB_STEP_SUMMARY"
+          fi
