@@ -111,6 +111,16 @@ test('搜索表达式与 D1 的 FTS5 同构', { skip: !db }, async () => {
   }
 });
 
+test('未知攻守在搜索和制卡时用 -1，详情显示问号，连接标记不变', { skip: !db }, () => {
+  for (const [id, atk, def] of [[34471458, -1, -1], [4068622, -1, 0], [45871897, 100, -1], [4280258, -1, 135]]) {
+    const row = db.prepare('SELECT atk, def FROM cards WHERE id = ?').get(id);
+    assert.deepEqual([row.atk, row.def], [atk, def]);
+    const card = JSON.parse(readFileSync(`${paths.dist}/data/cards/${id}.json`));
+    assert.equal(card.atk, atk === -1 ? '?' : String(atk));
+    assert.equal(card.def, card.linkRating ? null : def === -1 ? '?' : String(def));
+  }
+});
+
 test('非怪兽的攻守在详情接口里是 null 而不是 -1', { skip: !db }, async () => {
   // 静态 JSON 里魔法陷阱是 null，D1 里是 -1；
   // /api/card/:id 合并两者时不能让 -1 盖过去

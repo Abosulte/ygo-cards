@@ -8,6 +8,7 @@
 
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
+import { T } from './decode.js';
 
 export function readSetNames(root) {
   const dir = `${root}/locales/zh-CN`;
@@ -62,6 +63,11 @@ export function readLocale(root, locale) {
   const db = new DatabaseSync(`${root}/locales/${locale}/cards.cdb`, { readOnly: true });
   const datas = new Map();
   for (const row of db.prepare('SELECT id, alias, type, atk, def, level, race, attribute, CAST(setcode AS TEXT) AS setcode FROM datas ORDER BY id').iterate()) {
+    // CDB 的未知攻守为 -2，制卡器用 -1 表示问号，-2 会画成无穷大。
+    if (row.type & T.MONSTER) {
+      if (row.atk === -2) row.atk = -1;
+      if (!(row.type & T.LINK) && row.def === -2) row.def = -1;
+    }
     datas.set(row.id, row);
   }
   const texts = getTexts(db);

@@ -149,11 +149,8 @@ export const errorBox = (err) => {
   return el('div', { class: 'notice' }, text);
 };
 
-/** 攻守展示：-1 是 ?，-2 是 ∞。 */
 function statText(value) {
-  if (value === -1) return '?';
-  if (value === -2) return '∞';
-  return String(value);
+  return value === -1 || value === -2 ? '?' : String(value);
 }
 
 export function cardSummary(card) {

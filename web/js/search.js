@@ -4,8 +4,6 @@ import { api, getJson, bindSearchForm, el, fill, loading, errorBox, cardImage, c
 
 const form = document.getElementById('search-form');
 const input = form.querySelector('input[name="q"]');
-const home = document.getElementById('home');
-const searchView = document.getElementById('search-view');
 const sortSelect = document.getElementById('sort');
 const kindSelect = document.getElementById('kind');
 const altCheck = document.getElementById('alt');
@@ -18,23 +16,19 @@ bindSearchForm(form);
 
 const params = new URLSearchParams(location.search);
 const state = {
-  q: (params.get('q') ?? '').trim().slice(0, 128),
+  q: input.defaultValue,
   page: /^[1-9]\d{0,3}$/.test(params.get('page')) ? Number(params.get('page')) : 1,
   sort: params.get('sort') ?? 'relevance',
   kind: Object.hasOwn(KIND_LABEL, params.get('kind')) ? params.get('kind') : '',
   alt: params.get('alt') === '1',
 };
 
-// 慢网下用户可能在模块加载完成前就开始输入。
-if (!input.value) input.value = state.q;
 sortSelect.value = state.sort;
 kindSelect.value = state.kind;
 altCheck.checked = state.alt;
 
 if (!state.q) {
   if (matchMedia('(pointer: fine)').matches && document.activeElement === document.body) input.focus();
-  searchView.hidden = true;
-  home.hidden = false;
   const c = meta.counts ?? {};
   const stat = document.getElementById('home-stat');
   if (stat) {
@@ -69,9 +63,6 @@ if (!state.q) {
     change.addEventListener('click', draw);
     window.addEventListener('pageshow', event => { if (event.persisted) draw(); });
   }).catch(() => fill(cardHost, el('div', { class: 'muted' }, '随机卡片暂时无法加载，仍可正常搜索')));
-} else {
-  home.hidden = true;
-  searchView.hidden = false;
 }
 
 function pushUrl() {

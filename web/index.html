@@ -20,7 +20,7 @@
   </div>
 </header>
 
-<main class="wrap home" id="home">
+<main class="wrap home" id="home" hidden>
   <div class="home-hero">
     <div id="home-card" aria-live="polite"><span class="home-art muted">随机卡片加载中…</span></div>
     <button type="button" id="change-card" hidden>换一张</button>
@@ -63,10 +63,16 @@
     </select>
   </div>
 
-  <div id="results"></div>
+  <div id="results"><div class="skeleton" role="status">搜索中…</div></div>
   <div class="pager" id="pager"></div>
 </main>
 
+<script>
+  // 在搜索模块等待 meta.json 之前确定首屏。
+  const query = (new URLSearchParams(location.search).get('q') ?? '').trim().slice(0, 128);
+  document.getElementById(query ? 'search-view' : 'home').hidden = false;
+  document.querySelector('#search-form input').defaultValue = query;
+</script>
 <script type="module" src="/js/search.js"></script>
 </body>
 </html>
