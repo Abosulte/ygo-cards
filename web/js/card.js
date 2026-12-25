@@ -5,7 +5,6 @@ import {
 } from './common.js';
 import { bucketPath } from './images.js';
 import { zoomButton } from './viewer.js';
-import { translateButtons, errataToText } from './translate.js';
 import { officialLinks, wikiLink, mdmLink, yugipediaLinks } from './links.js';
 
 bindSearchForm(document.getElementById('search-form'));
@@ -73,40 +72,21 @@ function effectBlock(card) {
   }
   if (card.originalEffect) {
     nodes.push(el('div', { class: 'panel original-effect' }, [
-      el('h2', {}, '原效果'),
+      el('div', { class: 'head-row' }, [
+        el('h2', {}, '原效果'),
+        el('span', { class: 'small muted' }, el('a', {
+          href: 'https://www.yugioh-card.com/japan/revision/',
+          target: '_blank', rel: 'noopener noreferrer',
+        }, '官方源数页 ↗')),
+      ]),
       el('div', { class: 'effect' }, card.originalEffect),
     ]));
   }
   return nodes;
 }
 
-function errataBlock(card) {
+function rulesBlock(card) {
   const nodes = [];
-  const errata = card.errata ?? [];
-  if (errata.length) {
-    const sourceUrl = 'https://www.yugioh-card.com/japan/revision/';
-    const allText = errata.map(errataToText).join('\n\n');
-    const items = [];
-    for (const e of errata) {
-      items.push(
-        el('div', { class: 'small muted' }, `源数 ${e.date}${e.note ? ` · ${e.note}` : ''}`),
-        el('h3', {}, '旧文本'),
-        el('div', { class: 'effect' }, e.oldText || '（无）'),
-        el('h3', {}, '新文本'),
-        el('div', { class: 'effect' }, e.newText || '（无）'),
-      );
-    }
-    nodes.push(el('div', { class: 'panel' }, [
-      el('div', { class: 'head-row' }, [
-        el('h2', {}, '源数信息'),
-        el('span', { class: 'small muted' }, el('a', {
-          href: sourceUrl, target: '_blank', rel: 'noopener noreferrer',
-        }, '官方源数页 ↗')),
-      ]),
-      translateButtons(allText, el),
-      ...items,
-    ]));
-  }
   for (const r of card.rules ?? []) {
     nodes.push(el('div', { class: 'panel' }, [
       el('div', { class: 'small muted' }, `规则读替 ${r.date}`),
@@ -211,7 +191,7 @@ function render(card) {
       el('div', { class: 'link-grid official-links' }, officialLinks(card.cid).map(({ label, url }) =>
         el('a', { class: 'tiny', href: url, target: '_blank', rel: 'noopener noreferrer' }, label + ' ↗'))),
     ]),
-    ...errataBlock(card),
+    ...rulesBlock(card),
     scriptBlock(card),
   ]);
 

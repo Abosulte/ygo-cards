@@ -59,7 +59,7 @@ async function main() {
   const revisions = await loadSnapshot(`${paths.manual}/revisions.seed.json`);
   const originals = await loadSnapshot(`${raw}/original-effects.json`);
   if (!originals?.cards) throw new Error('缺少原效果快照，请先运行 node pipeline/fetch-original-effects.js');
-  log(`  本地资料：cid 索引 ${Object.keys(cids).length}、源数 ${revisions?.cards.length ?? 0} 条 + 规则读替 ${revisions?.rules.length ?? 0} 条`);
+  log(`  本地资料：cid 索引 ${Object.keys(cids).length}、原效果 ${Object.keys(originals.cards).length} 条、规则读替 ${revisions?.rules.length ?? 0} 条`);
 
   // 异画必须与本体同名且完整类型位一致，避免合并同名的通常和仪式怪兽。
   const altIds = new Set();
@@ -69,12 +69,6 @@ async function main() {
         data.type === base.datas.get(data.alias)?.type) altIds.add(id);
   }
 
-  const errataByCid = new Map();
-  for (const item of revisions?.cards ?? []) {
-    if (!item.cid) continue;
-    if (!errataByCid.has(item.cid)) errataByCid.set(item.cid, []);
-    errataByCid.get(item.cid).push(item);
-  }
   const ruleByCid = new Map();
   for (const rule of revisions?.rules ?? []) {
     for (const cid of rule.cids) {
@@ -140,10 +134,8 @@ async function main() {
     }
     for (const n of aliases[id] ?? []) allNames.push(n);
 
-    const errata = (errataByCid.get(cid) ?? []).map((e) => ({
-      date: e.date, note: e.note, oldText: e.oldText, newText: e.newText,
-    }));
-    const originalEffect = errata.length && (originals.cards[id] ?? originals.cards[mainId]);
+    // 5 号库收录即视为修订过，以该库为唯一判定标准，不再要求官网源数表有条目。
+    const originalEffect = originals.cards[id] ?? originals.cards[mainId];
     const rules = (ruleByCid.get(cid) ?? []).map((r) => ({ date: r.date, title: r.title, note: r.note }));
 
     let scriptId = mainId;
@@ -190,7 +182,6 @@ async function main() {
       desc: text.desc.replace(/\r\n?/g, '\n'),
       descHtml: linkifyDesc(cardText, nameIndex, mainId),
       img: { hd: imageUrl(site, id, 'hd'), thumb: imageUrl(site, id), hasArt: Boolean(artDir) },
-      errata,
       rules,
       script: script ? { code: script, url: `${SCRIPT_REPO}/blob/master/c${scriptId}.lua` } : null,
     };
@@ -209,7 +200,7 @@ async function main() {
       def: isMonster ? data.def : -1,
       level: isMonster ? data.level & 0xff : 0,
       name_key: cleanKey(text.name),
-      errata_count: errata.length + rules.length,
+      errata_count: (originalEffect ? 1 : 0) + rules.length,
       has_script: script ? 1 : 0,
       fts_names: normText(allNames.filter(Boolean).join('\n')),
       fts_effects: normText(effectText),
@@ -268,7 +259,7 @@ async function main() {
     counts: {
       cards: cardFiles.length,
       withCid: Object.keys(cids).length,
-      errata: revisions?.cards.length ?? 0,
+      errata: Object.keys(originals.cards).length,
       scripts: rows.filter((r) => r.has_script).length,
       missingArt: missingArt.length,
     },

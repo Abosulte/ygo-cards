@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { paths } from './config.js';
 import { saveSnapshot } from './lib/snapshot.js';
 
-const source = 'https://raw.githubusercontent.com/Abosulte/ygo_TTT-MIX/main/TTT-MIX/5_Neweffect_TTT.cdb';
+const source = 'https://raw.githubusercontent.com/MasterYuten/ygo_TTT-MIX/main/TTT-MIX/5_Neweffect_TTT.cdb';
 
 export function originalEffect(desc) {
   const text = desc.replace(/\r\n?/g, '\n').trim();

@@ -47,14 +47,14 @@ test('从 CDB 的 texts 表按密码读取，拒绝空库和格式异常的记�
   assert.throws(() => readOriginalEffects(file), /格式异常/);
 });
 
-test('详情保留现行效果与官方源数，异画可展示原效果，普通卡不展示', {
+test('详情保留现行效果，5 号库收录即展示原效果，普通卡不展示', {
   skip: !existsSync('out/raw/original-effects.json') || !existsSync('out/dist/data/cards/16226786.json'),
 }, () => {
   const read = id => JSON.parse(readFileSync('out/dist/data/cards/' + id + '.json'));
   const { cards } = JSON.parse(readFileSync('out/raw/original-effects.json'));
   const card = read(16226786);
   assert.equal(card.originalEffect, cards[16226786]);
-  assert.ok(card.originalEffect && card.errata.length);
+  assert.ok(card.originalEffect);
   assert.notEqual(card.cardText, card.originalEffect);
   assert.equal(read(14878872).originalEffect, cards[14878872] ?? cards[14878871]);
   assert.equal(read(89631139).originalEffect, undefined);
