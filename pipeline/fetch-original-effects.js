@@ -10,8 +10,9 @@ const source = 'https://raw.githubusercontent.com/Abosulte/ygo_TTT-MIX/main/TTT-
 
 export function originalEffect(desc) {
   const text = desc.replace(/\r\n?/g, '\n').trim();
-  const start = /^原效果[ \t]*(?:[（(][^）)\n]*[）)])?[ \t]*[：:]/.exec(text);
-  const end = text.search(/^[ \t]*新效果[ \t]*[：:]/m);
+  // 上游 5 号库同时存在「原效果/新效果」和「原文本/新文本」两种标题写法。
+  const start = /^原(?:效果|文本)[ \t]*(?:[（(][^）)\n]*[）)])?[ \t]*[：:]/.exec(text);
+  const end = text.search(/^[ \t]*新(?:效果|文本)[ \t]*[：:]/m);
   if (!start || end < 0) return '';
   return text.slice(start[0].length, end).trim();
 }

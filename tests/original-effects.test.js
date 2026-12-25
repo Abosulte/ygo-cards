@@ -14,6 +14,24 @@ test('原效果只保留正文和段落，不带环境标签、新效果及附�
   assert.equal(originalEffect('原效果：未分隔'), '');
 });
 
+test('兼容上游「原文本/新文本」标题写法，边界不放宽', () => {
+  assert.equal(originalEffect('原文本（408/506环境用）：\r\n旧文\r\n\r\n新文本：\r\n新版\r\n★408/506环境'), '旧文');
+  assert.equal(originalEffect('原文本：旧文\n新文本：新版'), '旧文');
+  assert.equal(originalEffect('原文本(506环境用):旧文\n新文本:新版'), '旧文');
+  // 标题词可混用，解析仍以首个原标题为起点、首个新标题为终点
+  assert.equal(originalEffect('原文本：旧文\n新效果：新版'), '旧文');
+  assert.equal(originalEffect('原效果：旧文\n新文本：新版'), '旧文');
+  // 仍必须成对出现，缺任一侧都返回空
+  assert.equal(originalEffect('新文本：新版'), '');
+  assert.equal(originalEffect('原文本：未分隔'), '');
+  assert.equal(originalEffect('原效果：未分隔'), '');
+  // 只有「文本」而无「原/新」前缀不算标题
+  assert.equal(originalEffect('文本：正文\n新效果：新版'), '');
+  // 结尾的「文本：」不带「新」前缀，不构成新侧标题，缺少分隔点应返回空
+  assert.equal(originalEffect('原效果：旧文\n文本：新版'), '');
+  assert.equal(originalEffect('原文本：旧文\n文本：新版'), '');
+});
+
 test('从 CDB 的 texts 表按密码读取，拒绝空库和格式异常的记录', t => {
   const dir = mkdtempSync(join(tmpdir(), 'ygo-effects-'));
   const file = join(dir, 'test.cdb');
