@@ -1,10 +1,10 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 
 const url = new URL(process.env.YGO_PAGES_URL);
-const production = url.hostname === 'ck.ygoh.cc.cd' || /^[a-z0-9-]+\.pages\.dev$/.test(url.hostname);
+const production = /^[a-z0-9-]+\.pages\.dev$/.test(url.hostname);
 if (url.protocol !== 'https:' || !production ||
     url.username || url.password || url.port || url.pathname !== '/' || url.search || url.hash) {
-  throw new Error('YGO_PAGES_URL 请填写 https://ck.ygoh.cc.cd 或原始生产地址 https://项目名.pages.dev');
+  throw new Error('YGO_PAGES_URL 请填写未重定向的生产地址 https://项目名.pages.dev，不加路径、参数或预览前缀');
 }
 if (process.env.YGO_IMG_BASE && process.env.YGO_IMG_BASE !== '/img') throw new Error('单站模式请移除 YGO_IMG_BASE');
 let previous = {};

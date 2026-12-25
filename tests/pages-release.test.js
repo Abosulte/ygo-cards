@@ -76,13 +76,13 @@ test('单站包携带版本，默认合包且能恢复历史和 SQL 摘要', t =
   assert.equal(read('out/site/changelog.json').release.missingArt, 2);
 });
 
-test('自有域名可恢复生产历史，拒绝伪装域名、非 HTTPS 和预览地址', t => {
+test('生产地址可恢复历史，拒绝已停用域名、伪装域名、非 HTTPS 和预览地址', t => {
   const { env, read, run } = fixture(t);
-  env.YGO_PAGES_URL = 'https://ck.ygoh.cc.cd';
+  env.YGO_PAGES_URL = 'https://ygo-cards-20k.pages.dev';
   env.REPLY = JSON.stringify({ site: '旧名称查卡站', entries: [1], release: { cards: 42, project: 'abc1234' } });
   run('restore-pages.js');
   assert.equal(read('out/previous.json').cards, 42);
-  for (const url of ['https://ck.ygoh.cc.cd.example.net','http://ck.ygoh.cc.cd','https://abc.sample.pages.dev','https://ck.ygoh.cc.cd/path']) {
+  for (const url of ['https://ck.ygoh.cc.cd','https://ygo-cards-20k.pages.dev.example.net','http://ygo-cards-20k.pages.dev','https://abc.ygo-cards-20k.pages.dev','https://ygo-cards-20k.pages.dev/path']) {
     env.YGO_PAGES_URL = url;
     assert.throws(() => run('restore-pages.js'), /YGO_PAGES_URL/);
   }
@@ -100,7 +100,7 @@ test('调度触发时跳过无变动发布，手动触发保留强制构建', t 
     };
     syncBuiltinESMExports();`);
   for (const name of ['YGO_CDB_ROOT','YGO_ARTS_ROOT','YGO_CARD_ASSETS','YGO_SCRIPTS_ROOT']) env[name] = dir;
-  env.YGO_PAGES_URL = 'https://ck.ygoh.cc.cd';
+  env.YGO_PAGES_URL = 'https://ygo-cards-20k.pages.dev';
   env.GITHUB_SHA = 'test';
   delete env.YGO_IMAGE_PACKS;
   mkdirSync(join(dir,'out/raw'), {recursive:true});
